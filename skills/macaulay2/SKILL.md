@@ -1,4 +1,13 @@
---- name: macaulay2 description: >- Write, fix, and verify Macaulay2 (M2) code and read its output: polynomial rings and ideals, Groebner bases, free resolutions, Betti tables, Hilbert series and polynomials, primary decomposition, packages. Use whenever a task involves Macaulay2 or an M2 kernel/MCP tool (m2_evaluate, iN:/oN= prompts, "no method for adjacent objects" errors, betti tables), even when the user only describes the algebra in words or LaTeX. ---
+---
+name: macaulay2
+description: >-
+  Write, fix, and verify Macaulay2 (M2) code and read its output: polynomial
+  rings and ideals, Groebner bases, free resolutions, Betti tables, Hilbert
+  series and polynomials, primary decomposition, packages. Use whenever a task
+  involves Macaulay2 or an M2 kernel/MCP tool (m2_evaluate, iN:/oN= prompts,
+  "no method for adjacent objects" errors, betti tables), even when the user
+  only describes the algebra in words or LaTeX.
+---
 
 # Macaulay2 core skill
 

@@ -8,6 +8,9 @@ and leaves everything structural exactly as-is:
 
   - inside ``` fenced blocks: UNTOUCHED (M2 code blocks are line-based and
     tools/verify.py parses their newlines)
+  - YAML frontmatter (a leading '---' ... '---' block): UNTOUCHED — reflowing
+    it onto one line makes installers read no name/description and skip the
+    skill entirely (root cause of the 2026-11-01 SKILL.md incident)
   - tables (lines starting with '|'), headings, blockquotes ('>' lines),
   - list items: each item is collapsed to one line, nesting indent preserved
   - explicit hard breaks (line ending with two spaces) are preserved
@@ -27,6 +30,17 @@ FENCE_RE = re.compile(r"^\s*```")
 
 
 def reflow_lines(lines: list[str]) -> list[str]:
+    # YAML frontmatter passes through verbatim; see the incident note in __doc__.
+    if lines and lines[0].strip() == "---":
+        end = next((j for j in range(1, len(lines)) if lines[j].strip() == "---"),
+                   None)
+        if end is None:          # unterminated: never gamble on a broken file
+            return list(lines)
+        return lines[: end + 1] + reflow_body(lines[end + 1:])
+    return reflow_body(lines)
+
+
+def reflow_body(lines: list[str]) -> list[str]:
     out: list[str] = []
     para: list[str] = []          # buffer of text parts for the current paragraph
     para_indent = ""
