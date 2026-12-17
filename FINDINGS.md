@@ -110,6 +110,31 @@ Harvest from that test → **trap #19**: `isRadical` does not exist in M2 (0 ind
 
 Also added: `references/package-writing.md` — the official M2 wiki Package-Writing-Style-Guide distilled for agents (naming, package code behavior, doc nodes, JSAG prose) with three kernel-verified idiom blocks (`QQ(monoid[getSymbol "a"])`, `instance` vs `class ===` inheritance demo, `getSymbol`). The skill's FIRST non-pinned source, labeled as such: the wiki is a living document, so that page is conventions, not version-pinned behavior. Per the author's new policy, both repos now carry a Sources section and only publicly available material is incorporated.
 
+## 2026-12-15 — Wave 7: token accounting, skill-vs-no-skill on five NRP models
+
+Purpose: the macaulay2-mcp server wanted a model-visible `NOTE(skill)` hint and the claim needed honest numbers — waves 1–6 measured kernel calls only; this wave measures **tokens** alongside them.
+
+Protocol differs from waves 1–6 (numbers are not directly comparable across waves): runs are opencode 2.4.2 **desktop-service sessions** driven through the authenticated HTTP API (plain CLI has no NRP route — the credentials live in the managed service); **default thinking variants** (not the off/low pins of waves 1–5); one session receives all three README-introduction prompts as a single message; metrics = `m2_evaluate` tool-call count, summed assistant tokens (input+output+reasoning+cache-read), and 5-anchor answer grading. Arms: skill arm runs in a project holding a **local copy of the skill** (reads stay in-cwd); control arm uses the identical directory with `permissions: [{action: skill, resource: macaulay2, effect: deny}]`. n = 2 per cell; **20/20 cells complete** (two control cells finished after the client polling window; late pulls changed nothing).
+
+| Model (per-cell medians) | Kernel calls ns→s | Tokens ns→s | Token ratio | Score ns→s |
+|---|---|---|---|---|
+| NRP DeepSeek-V4-Flash | 9 → 4.5 | 168k → 182k | **0.9×** | 4 → 5 |
+| NRP GLM-5.3 | 3 → 1 | 321k → 152k | **2.1×** | 4 → 4.5 |
+| NRP MiniMax-M2.7 | 17.5 → 9 | 1279k → 453k | **2.8×** | 3 → 4 |
+| NRP Qwen3.8-Flash-Next | 7.5 → 1 | 195k → 66k | **2.9×** | 3 → 3.5 |
+| NRP Qwen4-35B-A3B | 7.5 → 3.5 | 409k → 121k | **3.4×** | 4.5 → 4.5 |
+
+Pooled medians: **~2× fewer kernel calls, ~2.8× fewer tokens.**
+
+1. **Batching is the new, headline behavior** — invisible to the earlier call-arrival metric: Qwen3.8-Flash-Next and GLM-5.3 solved all three tasks in **one** `m2_evaluate` call each (the skill's multi-statement discipline) versus 7–8 separate calls without it.
+2. **The skill arm is never worse on score** (≥ in all model pairs) and every perfect 5/5 came from a skill arm except one 5/5 qwen4 control roll.
+3. **DeepSeek token null, reported honestly**: 0.9× — its control rolls were already efficient (8 calls / 101k once); the skill's ~15k input overhead roughly cancels its savings there, while its calls still halved. The hint wording therefore says "roughly half the calls and about a third of the tokens" as a pooled median, not a per-model guarantee.
+4. **MiniMax tail risk**: the worst single control cell ever recorded here — **2.18M tokens across 20 calls** (median with skill: 453k). For weak drivers the skill's value is variance suppression; consistent with waves 1–6, where MiniMax was excluded for infra deaths.
+5. **Arm integrity verified live**: the control arm did attempt a `skill` load mid-run and the API recorded `status=error` — the permission deny fired; leakage is ruled out, not assumed.
+6. Infra lessons (recorded so nobody re-learns them): API-created sessions cannot answer out-of-cwd permission asks — a skill arm reading `~/.agents/skills/.../references/*.md` **hangs forever** under the global read-boundary rule; the fix is the project-local skill copy. And: `opencode run` never sees NRP credentials; drive the authenticated service via `opencode api`.
+
+Consequence shipped: macaulay2-mcp (working tree, next release) announces `NOTE(skill)` once per session beside `NOTE(kernel)`, using exactly these numbers, plus a `selftest` companion-skill line; detection probes the six global+project skill locations and degrades to "hint shown" on false negatives.
+
 ## 2026-10-11 — The documentation is authoritative but gappy (five classes)
 
 Discovered by benchmark agents + author probing. Ordered by how badly they mislead a model that trusts them.
